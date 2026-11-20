@@ -56,15 +56,6 @@ PolygonPoints = list[tuple[float, float]]
 """Ordered list of (x, y) vertex pairs forming a closed polygon."""
 
 
-class Baseline(BaseModel):
-    """A baseline defined by two endpoints."""
-
-    model_config = ConfigDict(frozen=True)
-
-    start: Point
-    end: Point
-
-
 class ClipRect(BaseModel):
     """Clipping rectangle — same semantics as BBox but used for clipping ops."""
 

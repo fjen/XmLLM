@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 from src.app.domain.models import (
-    Baseline,
     BBox,
     ClipRect,
     Geometry,
@@ -60,13 +59,6 @@ class TestBBox:
     def test_negative_x_rejected(self) -> None:
         with pytest.raises(ValidationError):
             BBox(x=-1, y=0, width=10, height=10)
-
-
-class TestBaseline:
-    def test_valid(self) -> None:
-        bl = Baseline(start=Point(x=0, y=100), end=Point(x=200, y=100))
-        assert bl.start.x == 0
-        assert bl.end.x == 200
 
 
 class TestClipRect:

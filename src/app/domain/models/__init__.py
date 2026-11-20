@@ -17,7 +17,6 @@ from src.app.domain.models.canonical_document import (
     Word,
 )
 from src.app.domain.models.geometry import (
-    Baseline,
     BBox,
     ClipRect,
     Geometry,
@@ -65,7 +64,6 @@ __all__ = [
     "Unit",
     # Geometry
     "BBox",
-    "Baseline",
     "ClipRect",
     "Geometry",
     "GeometryContext",

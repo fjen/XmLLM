@@ -19,7 +19,6 @@ class RuntimeType(StrEnum):
 class ProviderFamily(StrEnum):
     WORD_BOX_JSON = "word_box_json"
     LINE_BOX_JSON = "line_box_json"
-    REGION_LINE_WORD_POLYGON = "region_line_word_polygon"
     TEXT_ONLY = "text_only"
 
 
