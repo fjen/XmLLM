@@ -10,7 +10,7 @@ WORKDIR /app
 
 # Install Python deps first (layer caching)
 COPY pyproject.toml README.md ./
-RUN pip install --no-cache-dir .
+RUN pip install --no-cache-dir ".[cpu]"
 
 # Copy application code and frontend
 COPY src/ src/

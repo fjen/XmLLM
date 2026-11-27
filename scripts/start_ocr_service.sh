@@ -1,8 +1,10 @@
 #!/bin/bash
 # Start the XmLLM OCR service on an inference box (see docs/ocr-service.md).
 #
-# Sync-free runtime: never run "uv run"/"uv sync" in the checkout after the
-# paddlepaddle-gpu swap, or the pinned CPU wheel comes back.
+# Runtime: the GPU engine comes from the "gpu" extra (Paddle's cu130 index,
+# recorded in uv.lock), so `uv sync --extra gpu` installs and keeps the CUDA
+# wheel. Launch the interpreter directly anyway so the library path below
+# applies to the process the service actually runs in.
 #
 # Site note (ocr-d): cuDNN 9 lives in the system python3.10 nvidia package
 # and is not on the default loader path; the LD_LIBRARY_PATH below picks it

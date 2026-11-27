@@ -23,12 +23,18 @@ dependencies = [
     "python-multipart>=0.0.9",
     "aiosqlite>=0.20,<1",
     "httpx>=0.27,<1",
-    "paddlepaddle>=3.3,<4",
     "paddleocr>=3.7,<4",
     "zstandard>=0.23,<1",
 ]
 
 [project.optional-dependencies]
+# OCR engine profile. Pick exactly one: both wheels install the same `paddle`
+# package, so enabling both would collide. `cpu` is the PyPI CPU wheel; `gpu`
+# is the CUDA 13.0 build served by Paddle's cu130 index (see [tool.uv.sources]).
+# Both cap at <3.4: PyPI tops out at 3.3.1 while cu130 already ships 3.4.0, and
+# local and remote inference must run the same engine version.
+cpu = ["paddlepaddle>=3.3,<3.4"]
+gpu = ["paddlepaddle-gpu>=3.3,<3.4"]
 dev = [
     "pytest>=8.2,<9",
     "pytest-asyncio>=0.23,<1",
@@ -38,6 +44,17 @@ dev = [
     "mypy>=1.10,<2",
     "lxml-stubs>=0.5",
 ]
+
+[tool.uv]
+conflicts = [[{ extra = "cpu" }, { extra = "gpu" }]]
+
+[[tool.uv.index]]
+name = "paddle-cu130"
+url = "https://www.paddlepaddle.org.cn/packages/stable/cu130/"
+explicit = true
+
+[tool.uv.sources]
+paddlepaddle-gpu = { index = "paddle-cu130", extra = "gpu" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src"]

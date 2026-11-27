@@ -35,7 +35,7 @@ The domain layer depends on nothing. FastAPI, persistence and the frontend sit o
 ```bash
 git clone https://github.com/fjen/XmLLM.git
 cd XmLLM
-pip install -e ".[dev]"
+pip install -e ".[dev,cpu]"
 cp .env.example .env
 uvicorn src.app.main:app --host 0.0.0.0 --port 7860
 ```
@@ -75,7 +75,7 @@ The service returns the same payload as local inference, so nothing downstream c
 
 Setup, security, version pinning and benchmarks: [docs/ocr-service.md](docs/ocr-service.md).
 
-One trap fails silently there: the repo pins the CPU paddle wheel, and `uv run` / `uv sync` restore it from `uv.lock`. On the GPU box, install the GPU wheel last and never re-sync. The startup log and `GET /version` catch it.
+The engine ships as two mutually exclusive extras in `pyproject.toml`: `cpu` (PyPI CPU wheel) and `gpu` (`paddlepaddle-gpu` from Paddle's CUDA 13.0 index). A GPU box installs `uv sync --extra gpu`, and `uv.lock` keeps that wheel across later syncs — no manual uninstall/install dance. Verify with `paddle.is_compiled_with_cuda()` and the startup log line; `GET /version` still catches a commit mismatch between the service and the caller.
 
 ## Configuration
 

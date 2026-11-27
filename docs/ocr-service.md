@@ -16,31 +16,40 @@ Unset `OCR_SERVICE_URL` means local inference. Nothing else changes.
 
 1. **A checkout of this repository.** The service imports `src.app.ocr`; pip installs alone are not enough.
 2. **Python 3.11+**.
-3. **The CUDA-matched Paddle wheel, installed sync-free.** The repo pins the CPU wheel (`paddlepaddle`), and `uv.lock` reinstalls it on every `uv run` or `uv sync`. Build the environment once, then never let uv touch it again:
+3. **An NVIDIA driver that supports CUDA 13.0** (r580 or newer) and the matching Paddle wheel. `pyproject.toml` declares two mutually exclusive engine profiles:
+
+   | Extra | Engine wheel |
+   |---|---|
+   | `cpu` | `paddlepaddle` from PyPI (CPU) |
+   | `gpu` | `paddlepaddle-gpu` from Paddle's [`cu130` index](https://www.paddlepaddle.org.cn/packages/stable/cu130/) — CUDA 13.0 build, bundles the CUDA runtime, cuDNN and NCCL |
+
+   Install the GPU profile; `uv.lock` records the cu130 wheel, so later `uv sync` runs keep it:
 
    ```bash
-   uv venv
-   uv pip install -e ".[dev]"          # fastapi, uvicorn, python-multipart included
-   uv pip uninstall paddlepaddle       # CPU wheel out
-   uv pip install "paddlepaddle-gpu>=3.3,<4" \
-       -i https://www.paddlepaddle.org.cn/packages/stable/cu126/   # GPU wheel in, LAST
+   uv sync --extra gpu --extra dev    # --extra dev for pytest, ruff, mypy
    ```
 
-   Pick the index URL that matches the box's CUDA version (see the installation matrix at paddlepaddle.org). An NVIDIA driver new enough for that CUDA version must be installed.
+   pip does not read `[tool.uv.sources]`, so install the engine separately:
 
-   **Do not run `uv run` or `uv sync` in this checkout after the swap.** Either would re-sync from `uv.lock`, reinstall the CPU wheel, and the service would silently run on CPU. If you need `uv run`, pass `--no-sync` and launch the interpreter directly as shown below.
+   ```bash
+   pip install -e ".[dev]"     # everything except the engine
+   pip install "paddlepaddle-gpu>=3.3,<4" \
+       -i https://www.paddlepaddle.org.cn/packages/stable/cu130/
+   ```
+
+   Both extras install the same `paddle` package, so never enable both: uv rejects the combination (declared in `[tool.uv] conflicts`); with pip, uninstall the CPU wheel first. For CUDA 12.9 or 12.6 use their own indexes (`cu129`, `cu126`) via a separate extra — do not mix wheels in one environment.
 
 Verify the CUDA build before starting:
 
 ```bash
-.venv/bin/python -c "import paddle; print(paddle.is_compiled_with_cuda()); paddle.utils.run_check()"
+.venv/bin/python -c "import paddle; print(paddle.__version__, paddle.is_compiled_with_cuda()); paddle.utils.run_check()"
 ```
 
-The first line must print `True`; `run_check()` must not raise. If it prints `False`, uv re-synced the CPU wheel — repeat the swap.
+The second value must be `True`; `run_check()` must not raise. If it prints `False`, the `cpu` extra won — reinstall with `uv sync --extra gpu`.
 
 ## Run the service
 
-Launch the interpreter directly, never through `uv run` (it re-syncs the lock and undoes the GPU wheel swap):
+Launch the interpreter directly so the wrapper's library path applies to the process the service runs in (`uv run --extra gpu scripts/ocr_service.py` is equivalent now that the lock holds the cu130 wheel):
 
 ```bash
 .venv/bin/python scripts/ocr_service.py --host 0.0.0.0 --port 8080 --device gpu:0
@@ -109,7 +118,7 @@ The win is `GPU speedup − network cost`: the whole image ships per job, so a s
 
 | Symptom | Cause and fix |
 |---|---|
-| `CUDA build=False` in the log | The CPU wheel is back — usually a `uv run`/`uv sync` after the swap re-synced it from `uv.lock`. Redo the swap (see Requirements) and launch with `.venv/bin/python`, not `uv run`. |
+| `CUDA build=False` in the log | The `cpu` extra won — reinstall with `uv sync --extra gpu`; uv refuses both extras at once. |
 | `CUDA build=True` but slow | `--device` unset and auto-selection picked CPU, or the GPU is busy. Pin with `--device gpu:0` and check `nvidia-smi`. |
 | Connection errors from the UI | Service down, wrong port, or a firewall. `curl http://gpu-box:8080/version` from the XmLLM machine. |
 | HTTP 413 | Upload above `--max-upload-mb`. |
